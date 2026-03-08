@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Этап 0 — Шашки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Unbounded:wght@400;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1e2530;
+    --border: #2a3240;
+    --accent: #e8c547;
+    --accent2: #4fc3f7;
+    --accent3: #81c784;
+    --accent4: #f48fb1;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --red: #f85149;
+    --mono: 'JetBrains Mono', monospace;
+    --head: 'Unbounded', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    padding: 60px 0 40px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(232,197,71,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .phase-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    border: 1px solid rgba(232,197,71,0.4);
+    padding: 4px 14px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-family: var(--head);
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  header h1 span { color: var(--accent); }
+  header p {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    display: flex;
+    gap: 2px;
+    padding: 0 max(24px, calc(50% - 680px));
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav button {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    padding: 14px 18px;
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+  }
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ─── LAYOUT ─── */
+  main {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  section { display: none; animation: fadeIn .3s ease; }
+  section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ─── SECTION TITLE ─── */
+  .sec-title {
+    font-family: var(--head);
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sec-title .num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    background: rgba(232,197,71,0.1);
+    border: 1px solid rgba(232,197,71,0.3);
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+
+  /* ─── STACK CARDS ─── */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .stack-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    transition: border-color .2s;
+  }
+  .stack-card:hover { border-color: var(--accent); }
+  .stack-card .layer {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .stack-card .tech {
+    font-family: var(--head);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent2);
+    margin-bottom: 6px;
+  }
+  .stack-card .why {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .stack-card .tag {
+    display: inline-block;
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(79,195,247,0.12);
+    color: var(--accent2);
+    border: 1px solid rgba(79,195,247,0.25);
+  }
+  .tag.green { background: rgba(129,199,132,0.12); color: var(--accent3); border-color: rgba(129,199,132,0.25); }
+  .tag.yellow { background: rgba(232,197,71,0.12); color: var(--accent); border-color: rgba(232,197,71,0.25); }
+  .tag.pink { background: rgba(244,143,177,0.12); color: var(--accent4); border-color: rgba(244,143,177,0.25); }
+
+  /* ─── FIREBASE NOTE ─── */
+  .firebase-note {
+    background: linear-gradient(135deg, rgba(255,160,0,0.08), rgba(255,87,34,0.05));
+    border: 1px solid rgba(255,160,0,0.25);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 32px;
+  }
+  .firebase-note h3 {
+    font-family: var(--head);
+    font-size: 14px;
+    color: #ffa000;
+    margin-bottom: 12px;
+  }
+  .firebase-note ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .firebase-note li {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .firebase-note li::before { content: '✓'; color: #ffa000; }
+
+  /* ─── DB SCHEMA ─── */
+  .schema-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .table-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .table-card .t-header {
+    background: var(--bg3);
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-card .t-header .coll {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .table-card .field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 8px 16px;
+    border-bottom: 1px solid rgba(42,50,64,0.5);
+    font-family: var(--mono);
+    font-size: 12px;
+    align-items: center;
+  }
+  .table-card .field:last-child { border-bottom: none; }
+  .field-name { color: var(--text); }
+  .field-name.pk { color: var(--accent); }
+  .field-name.fk { color: var(--accent2); }
+  .field-type {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .field-note {
+    grid-column: 1 / -1;
+    font-size: 10px;
+    color: var(--muted);
+    padding-top: 0;
+    margin-top: -4px;
+    font-style: italic;
+  }
+
+  /* ─── PROJECT STRUCTURE ─── */
+  .file-tree {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.9;
+    overflow-x: auto;
+  }
+  .tree-line { display: flex; align-items: flex-start; gap: 8px; }
+  .tree-indent { color: var(--border); user-select: none; }
+  .tree-dir { color: var(--accent2); font-weight: 700; }
+  .tree-file { color: var(--text); }
+  .tree-comment { color: var(--muted); font-size: 11px; margin-left: 8px; }
+  .tree-section {
+    margin-top: 16px;
+    margin-bottom: 4px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+
+  /* ─── WIREFRAMES ─── */
+  .wf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+  .wf-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .wf-label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .wf-role { font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+  .wf-role.trainer { background: rgba(232,197,71,0.15); color: var(--accent); }
+  .wf-role.student { background: rgba(79,195,247,0.15); color: var(--accent2); }
+  .wf-role.shared { background: rgba(129,199,132,0.15); color: var(--accent3); }
+  .wf-body { padding: 16px; }
+
+  /* mini wireframe components */
+  .wf-topbar {
+    height: 32px; background: var(--bg3); border-radius: 4px;
+    display: flex; align-items: center; padding: 0 10px; gap: 8px;
+    margin-bottom: 12px; border: 1px solid var(--border);
+  }
+  .wf-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+  .wf-logo { width: 60px; height: 8px; background: var(--accent); border-radius: 2px; opacity: .7; }
+  .wf-spacer { flex: 1; }
+  .wf-avatar { width: 20px; height: 20px; border-radius: 50%; background: var(--border); }
+
+  .wf-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .wf-btn {
+    height: 28px; border-radius: 3px; background: rgba(232,197,71,0.2);
+    border: 1px solid rgba(232,197,71,0.4); flex-shrink: 0;
+  }
+  .wf-btn.sm { width: 60px; }
+  .wf-btn.md { width: 100px; }
+  .wf-btn.lg { width: 140px; }
+  .wf-btn.blue { background: rgba(79,195,247,0.15); border-color: rgba(79,195,247,0.3); }
+  .wf-input {
+    flex: 1; height: 28px; border-radius: 3px;
+    background: var(--bg); border: 1px solid var(--border);
+  }
+  .wf-card-sm {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 8px 10px; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .wf-title-line { height: 10px; border-radius: 2px; background: var(--border); }
+  .wf-sub-line { height: 7px; border-radius: 2px; background: var(--border); opacity: .5; margin-top: 4px; }
+  .wf-badge-sm {
+    height: 18px; width: 50px; border-radius: 10px;
+    flex-shrink: 0; border: 1px solid var(--border);
+  }
+  .wf-badge-sm.green { border-color: rgba(129,199,132,0.4); background: rgba(129,199,132,0.1); }
+  .wf-badge-sm.yellow { border-color: rgba(232,197,71,0.4); background: rgba(232,197,71,0.1); }
+  .wf-badge-sm.red { border-color: rgba(248,81,73,0.4); background: rgba(248,81,73,0.1); }
+
+  /* checkers board mini */
+  .wf-board {
+    display: grid; grid-template-columns: repeat(8, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border); border-radius: 2px;
+    width: 100%; aspect-ratio: 1; margin-bottom: 8px;
+  }
+  .wf-cell { aspect-ratio: 1; }
+  .wf-cell.dark { background: #2a3240; }
+  .wf-cell.light { background: #1e2530; }
+  .wf-cell.checker { background: #2a3240; display: flex; align-items: center; justify-content: center; }
+  .wf-cell.checker::after {
+    content: ''; width: 60%; height: 60%; border-radius: 50%;
+  }
+  .wf-cell.checker.w::after { background: rgba(232,197,71,0.7); }
+  .wf-cell.checker.b::after { background: rgba(79,195,247,0.7); }
+
+  .wf-sidebar {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .wf-panel {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 8px;
+  }
+  .wf-panel-title { height: 8px; width: 60%; background: var(--accent); border-radius: 2px; opacity: .6; margin-bottom: 8px; }
+  .wf-stat-row { display: flex; gap: 6px; margin-top: 4px; }
+  .wf-stat { flex: 1; height: 28px; border-radius: 3px; background: var(--border); }
+
+  .wf-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wf-form-group { margin-bottom: 8px; }
+  .wf-label-line { height: 7px; width: 40%; background: var(--border); border-radius: 2px; margin-bottom: 4px; opacity: .6; }
+
+  /* ─── CHECKLIST ─── */
+  .checklist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+  .check-group {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .check-group-title {
+    padding: 12px 16px;
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .check-group-title .icon { font-size: 16px; }
+  .check-item {
+    padding: 10px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 1px solid rgba(42,50,64,0.5);
+    cursor: pointer;
+    transition: background .15s;
+    user-select: none;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item:hover { background: rgba(255,255,255,0.02); }
+  .check-item.done .check-box { background: var(--accent3); border-color: var(--accent3); }
+  .check-item.done .check-box::after { opacity: 1; }
+  .check-item.done .check-text { color: var(--muted); text-decoration: line-through; }
+  .check-box {
+    width: 18px; height: 18px; border-radius: 3px;
+    border: 1.5px solid var(--border); flex-shrink: 0;
+    margin-top: 1px; position: relative; transition: all .15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .check-box::after {
+    content: '✓'; color: var(--bg); font-size: 11px; font-weight: 700;
+    opacity: 0; transition: opacity .15s;
+  }
+  .check-text { font-size: 13px; line-height: 1.5; }
+  .check-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .progress-bar-wrap {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .progress-label { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .progress-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent3); border-radius: 3px; transition: width .4s ease; }
+  .progress-pct { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent3); white-space: nowrap; min-width: 36px; text-align: right; }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="phase-badge">Этап 0 · Подготовка и проектирование</div>
+  <h1>Приложение для обучения<br><span>русским шашкам</span></h1>
+  <p>Финальный стек · Схема данных · Структура проекта · Wireframes · Чеклист</p>
+</header>
+
+<nav>
+  <button class="active" onclick="show('stack', this)">01 · Стек</button>
+  <button onclick="show('db', this)">02 · База данных</button>
+  <button onclick="show('structure', this)">03 · Структура проекта</button>
+  <button onclick="show('wireframes', this)">04 · Wireframes</button>
+  <button onclick="show('checklist', this)">05 · Чеклист</button>
+</nav>
+
+<main>
+
+<!-- ══════════════════════════════════════════
+     01 · СТЕК
+══════════════════════════════════════════ -->
+<section id="stack" class="active">
+  <div class="sec-title"><span class="num">01</span> Финальный технологический стек</div>
+
+  <div class="firebase-note">
+    <h3>🔥 Firebase — бэкенд из коробки</h3>
+    <ul>
+      <li>Authentication (email/пароль)</li>
+      <li>Firestore (NoSQL БД)</li>
+      <li>Firebase Hosting (PWA)</li>
+      <li>Cloud Functions (логика)</li>
+      <li>Security Rules (авторизация)</li>
+      <li>Offline persistence</li>
+    </ul>
+  </div>
+
+  <div class="stack-grid">
+    <div class="stack-card">
+      <div class="layer">Frontend</div>
+      <div class="tech">React 18 + TypeScript</div>
+      <div class="why">Компонентный подход идеален для интерактивной доски. Строгая типизация спасёт от багов в логике ходов.</div>
+      <span class="tag">Vite</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">Стейт-менеджмент</div>
+      <div class="tech">Zustand</div>
+      <div class="why">Лёгкий, без бойлерплейта. Идеален для состояния доски, текущей попытки, профиля пользователя.</div>
+      <span class="tag green">~3kb</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">Стили</div>
+      <div class="tech">Tailwind CSS v4</div>
+      <div class="why">Быстрая вёрстка без переключения контекста. Хорошо работает с компонентными библиотеками.</div>
+      <span class="tag">shadcn/ui</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">База данных</div>
+      <div class="tech">Firebase Firestore</div>
+      <div class="why">NoSQL с real-time подпиской. Структура коллекций гибкая. Offline-режим встроен.</div>
+      <span class="tag yellow">Offline</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">Аутентификация</div>
+      <div class="tech">Firebase Auth</div>
+      <div class="why">Тренер регистрируется сам. Ученика создаёт тренер через Admin SDK в Cloud Functions.</div>
+      <span class="tag">Custom claims</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">Бэкенд-логика</div>
+      <div class="tech">Cloud Functions (Node.js)</div>
+      <div class="why">Только для привилегированных операций: создание ученика, валидация решения на сервере.</div>
+      <span class="tag green">Serverless</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">PWA</div>
+      <div class="tech">Vite PWA Plugin</div>
+      <div class="why">Service Worker, манифест, офлайн-кэш автоматически. Устанавливается на телефон как приложение.</div>
+      <span class="tag pink">Install prompt</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">Тестирование</div>
+      <div class="tech">Vitest + Playwright</div>
+      <div class="why">Vitest — unit-тесты логики шашек. Playwright — E2E: тренер создаёт задачу, ученик решает.</div>
+      <span class="tag">E2E ready</span>
+    </div>
+    <div class="stack-card">
+      <div class="layer">Деплой</div>
+      <div class="tech">Firebase Hosting</div>
+      <div class="why">Нулевая конфигурация, бесплатный план, CDN, автоматический HTTPS. firebase deploy — и готово.</div>
+      <span class="tag green">Free tier</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     02 · БАЗА ДАННЫХ
+══════════════════════════════════════════ -->
+<section id="db">
+  <div class="sec-title"><span class="num">02</span> Схема данных Firestore</div>
+  <div class="schema-grid">
+
+    <div class="table-card">
+      <div class="t-header">users <span class="coll">collection</span></div>
+      <div class="field"><span class="field-name pk">uid</span><span class="field-type">string · PK (Firebase Auth)</span></div>
+      <div class="field"><span class="field-name">role</span><span class="field-type">'trainer' | 'student'</span></div>
+      <div class="field"><span class="field-name">displayName</span><span class="field-type">string</span></div>
+      <div class="field"><span class="field-name">email</span><span class="field-type">string</span></div>
+      <div class="field"><span class="field-name fk">trainerId</span><span class="field-type">string | null</span></div>
+      <div class="field"><span class="field-note">null для тренера, uid тренера для ученика</span></div>
+      <div class="field"><span class="field-name">createdAt</span><span class="field-type">Timestamp</span></div>
+      <div class="field"><span class="field-name">isActive</span><span class="field-type">boolean</span></div>
+    </div>
+
+    <div class="table-card">
+      <div class="t-header">tasks <span class="coll">collection</span></div>
+      <div class="field"><span class="field-name pk">id</span><span class="field-type">string · auto</span></div>
+      <div class="field"><span class="field-name fk">trainerId</span><span class="field-type">string · ref users</span></div>
+      <div class="field"><span class="field-name">title</span><span class="field-type">string</span></div>
+      <div class="field"><span class="field-name">description</span><span class="field-type">string</span></div>
+      <div class="field"><span class="field-name">fen</span><span class="field-type">string · позиция</span></div>
+      <div class="field"><span class="field-name">solution</span><span class="field-type">string[] · ходы</span></div>
+      <div class="field"><span class="field-name">difficulty</span><span class="field-type">1 | 2 | 3 | 4 | 5</span></div>
+      <div class="field"><span class="field-name">tags</span><span class="field-type">string[]</span></div>
+      <div class="field"><span class="field-name">createdAt</span><span class="field-type">Timestamp</span></div>
+    </div>
+
+    <div class="table-card">
+      <div class="t-header">assignments <span class="coll">collection</span></div>
+      <div class="field"><span class="field-name pk">id</span><span class="field-type">string · auto</span></div>
+      <div class="field"><span class="field-name fk">taskId</span><span class="field-type">string · ref tasks</span></div>
+      <div class="field"><span class="field-name fk">studentId</span><span class="field-type">string · ref users</span></div>
+      <div class="field"><span class="field-name fk">trainerId</span><span class="field-type">string · ref users</span></div>
+      <div class="field"><span class="field-name">status</span><span class="field-type">'pending' | 'done' | 'failed'</span></div>
+      <div class="field"><span class="field-name">deadline</span><span class="field-type">Timestamp | null</span></div>
+      <div class="field"><span class="field-name">maxAttempts</span><span class="field-type">number</span></div>
+      <div class="field"><span class="field-name">hintsAllowed</span><span class="field-type">number</span></div>
+      <div class="field"><span class="field-name">assignedAt</span><span class="field-type">Timestamp</span></div>
+    </div>
+
+    <div class="table-card">
+      <div class="t-header">attempts <span class="coll">subcollection</span></div>
+      <div class="field"><span class="field-note">assignments/{id}/attempts</span></div>
+      <div class="field"><span class="field-name pk">id</span><span class="field-type">string · auto</span></div>
+      <div class="field"><span class="field-name">moves</span><span class="field-type">string[] · сыгранные ходы</span></div>
+      <div class="field"><span class="field-name">isCorrect</span><span class="field-type">boolean</span></div>
+      <div class="field"><span class="field-name">durationSec</span><span class="field-type">number</span></div>
+      <div class="field"><span class="field-name">hintsUsed</span><span class="field-type">number</span></div>
+      <div class="field"><span class="field-name">createdAt</span><span class="field-type">Timestamp</span></div>
+    </div>
+
+    <div class="table-card">
+      <div class="t-header">groups <span class="coll">collection</span></div>
+      <div class="field"><span class="field-name pk">id</span><span class="field-type">string · auto</span></div>
+      <div class="field"><span class="field-name fk">trainerId</span><span class="field-type">string · ref users</span></div>
+      <div class="field"><span class="field-name">name</span><span class="field-type">string</span></div>
+      <div class="field"><span class="field-name">studentIds</span><span class="field-type">string[]</span></div>
+      <div class="field"><span class="field-name">createdAt</span><span class="field-type">Timestamp</span></div>
+    </div>
+
+    <div class="table-card">
+      <div class="t-header">Security Rules <span class="coll">важно</span></div>
+      <div class="field"><span class="field-name">users</span><span class="field-type">read: owner | trainer</span></div>
+      <div class="field"><span class="field-name">tasks</span><span class="field-type">write: trainerId == uid</span></div>
+      <div class="field"><span class="field-name">assignments</span><span class="field-type">read: student | trainer</span></div>
+      <div class="field"><span class="field-name">attempts</span><span class="field-type">write: studentId == uid</span></div>
+      <div class="field"><span class="field-note">Ученик не видит чужие данные и не может создать себя сам</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     03 · СТРУКТУРА ПРОЕКТА
+══════════════════════════════════════════ -->
+<section id="structure">
+  <div class="sec-title"><span class="num">03</span> Структура проекта</div>
+  <div class="file-tree">
+    <div class="tree-section">ROOT</div>
+    <div class="tree-line"><span class="tree-dir">checkers-app/</span></div>
+    <div class="tree-line"><span class="tree-indent">├──</span><span class="tree-dir">src/</span></div>
+
+    <div class="tree-section">СТРАНИЦЫ</div>
+    <div class="tree-line"><span class="tree-indent">│  ├──</span><span class="tree-dir">pages/</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-file">Login.tsx</span><span class="tree-comment">// общая страница входа</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-dir">trainer/</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">Dashboard.tsx</span><span class="tree-comment">// список учеников</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">Students.tsx</span><span class="tree-comment">// управление учениками</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">StudentDetail.tsx</span><span class="tree-comment">// прогресс ученика</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">Tasks.tsx</span><span class="tree-comment">// библиотека задач</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">TaskEditor.tsx</span><span class="tree-comment">// создание / редактирование задачи</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  └──</span><span class="tree-file">Assignments.tsx</span><span class="tree-comment">// назначение задач</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  └──</span><span class="tree-dir">student/</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │     ├──</span><span class="tree-file">Dashboard.tsx</span><span class="tree-comment">// мои задания</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │     ├──</span><span class="tree-file">Solve.tsx</span><span class="tree-comment">// решение задачи</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │     └──</span><span class="tree-file">Progress.tsx</span><span class="tree-comment">// личная статистика</span></div>
+
+    <div class="tree-section">КОМПОНЕНТЫ</div>
+    <div class="tree-line"><span class="tree-indent">│  ├──</span><span class="tree-dir">components/</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-dir">board/</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">CheckersBoard.tsx</span><span class="tree-comment">// главный компонент доски</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">BoardCell.tsx</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  ├──</span><span class="tree-file">Piece.tsx</span><span class="tree-comment">// шашка / дамка</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  │  └──</span><span class="tree-file">BoardEditor.tsx</span><span class="tree-comment">// расстановка позиции</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-dir">ui/</span><span class="tree-comment">// shadcn/ui компоненты</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  └──</span><span class="tree-dir">layout/</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │     ├──</span><span class="tree-file">AppShell.tsx</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │     └──</span><span class="tree-file">ProtectedRoute.tsx</span><span class="tree-comment">// guard по роли</span></div>
+
+    <div class="tree-section">ЛОГИКА</div>
+    <div class="tree-line"><span class="tree-indent">│  ├──</span><span class="tree-dir">engine/</span><span class="tree-comment">// шашечный движок</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-file">rules.ts</span><span class="tree-comment">// правила русских шашек</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-file">moves.ts</span><span class="tree-comment">// генерация и валидация ходов</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-file">fen.ts</span><span class="tree-comment">// парсинг / генерация FEN</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  └──</span><span class="tree-file">engine.test.ts</span></div>
+    <div class="tree-line"><span class="tree-indent">│  ├──</span><span class="tree-dir">store/</span><span class="tree-comment">// Zustand</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-file">authStore.ts</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  ├──</span><span class="tree-file">boardStore.ts</span></div>
+    <div class="tree-line"><span class="tree-indent">│  │  └──</span><span class="tree-file">taskStore.ts</span></div>
+    <div class="tree-line"><span class="tree-indent">│  └──</span><span class="tree-dir">firebase/</span></div>
+    <div class="tree-line"><span class="tree-indent">│     ├──</span><span class="tree-file">config.ts</span><span class="tree-comment">// инициализация</span></div>
+    <div class="tree-line"><span class="tree-indent">│     ├──</span><span class="tree-file">auth.ts</span></div>
+    <div class="tree-line"><span class="tree-indent">│     ├──</span><span class="tree-file">firestore.ts</span></div>
+    <div class="tree-line"><span class="tree-indent">│     └──</span><span class="tree-file">functions.ts</span></div>
+
+    <div class="tree-section">CLOUD FUNCTIONS</div>
+    <div class="tree-line"><span class="tree-dir">functions/</span></div>
+    <div class="tree-line"><span class="tree-indent">└──</span><span class="tree-dir">src/</span></div>
+    <div class="tree-line"><span class="tree-indent">   ├──</span><span class="tree-file">createStudent.ts</span><span class="tree-comment">// создание ученика тренером</span></div>
+    <div class="tree-line"><span class="tree-indent">   └──</span><span class="tree-file">validateSolution.ts</span><span class="tree-comment">// проверка решения</span></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     04 · WIREFRAMES
+══════════════════════════════════════════ -->
+<section id="wireframes">
+  <div class="sec-title"><span class="num">04</span> Wireframes ключевых экранов</div>
+  <div class="wf-grid">
+
+    <!-- LOGIN -->
+    <div class="wf-card">
+      <div class="wf-label">Вход в систему <span class="wf-role shared">Общий</span></div>
+      <div class="wf-body">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0">
+          <div style="width:48px;height:48px;border-radius:8px;background:rgba(232,197,71,0.2);border:1px solid rgba(232,197,71,0.4);display:flex;align-items:center;justify-content:center;font-size:22px">♟</div>
+          <div style="height:12px;width:140px;background:var(--accent);border-radius:2px;opacity:.7"></div>
+          <div style="height:8px;width:100px;background:var(--border);border-radius:2px;margin-top:4px"></div>
+        </div>
+        <div class="wf-form-group"><div class="wf-label-line"></div><div class="wf-input" style="height:34px;width:100%"></div></div>
+        <div class="wf-form-group"><div class="wf-label-line"></div><div class="wf-input" style="height:34px;width:100%"></div></div>
+        <div style="margin-top:8px"><div class="wf-btn lg" style="width:100%;height:34px"></div></div>
+      </div>
+    </div>
+
+    <!-- TRAINER DASHBOARD -->
+    <div class="wf-card">
+      <div class="wf-label">Дашборд тренера <span class="wf-role trainer">Тренер</span></div>
+      <div class="wf-body">
+        <div class="wf-topbar"><div class="wf-dot"></div><div class="wf-logo"></div><div class="wf-spacer"></div><div class="wf-btn sm" style="height:20px"></div><div class="wf-avatar"></div></div>
+        <div class="wf-row"><div class="wf-title-line" style="width:120px;height:12px;background:var(--text)"></div><div class="wf-spacer"></div><div class="wf-btn sm"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">
+          <div class="wf-panel"><div class="wf-panel-title"></div><div class="wf-stat"></div></div>
+          <div class="wf-panel"><div class="wf-panel-title"></div><div class="wf-stat"></div></div>
+          <div class="wf-panel"><div class="wf-panel-title"></div><div class="wf-stat"></div></div>
+        </div>
+        <div class="wf-card-sm"><div style="width:28px;height:28px;border-radius:50%;background:var(--border);flex-shrink:0"></div><div style="flex:1"><div class="wf-title-line" style="width:80%"></div><div class="wf-sub-line" style="width:55%"></div></div><div class="wf-badge-sm green"></div></div>
+        <div class="wf-card-sm"><div style="width:28px;height:28px;border-radius:50%;background:var(--border);flex-shrink:0"></div><div style="flex:1"><div class="wf-title-line" style="width:70%"></div><div class="wf-sub-line" style="width:45%"></div></div><div class="wf-badge-sm yellow"></div></div>
+        <div class="wf-card-sm"><div style="width:28px;height:28px;border-radius:50%;background:var(--border);flex-shrink:0"></div><div style="flex:1"><div class="wf-title-line" style="width:75%"></div><div class="wf-sub-line" style="width:50%"></div></div><div class="wf-badge-sm red"></div></div>
+      </div>
+    </div>
+
+    <!-- TASK EDITOR -->
+    <div class="wf-card">
+      <div class="wf-label">Редактор задачи <span class="wf-role trainer">Тренер</span></div>
+      <div class="wf-body">
+        <div class="wf-topbar"><div class="wf-dot"></div><div class="wf-logo"></div><div class="wf-spacer"></div><div class="wf-btn sm" style="height:20px"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div class="wf-board" id="editor-board"></div>
+            <div class="wf-row" style="gap:4px">
+              <div class="wf-btn sm" style="height:24px;flex:1"></div>
+              <div class="wf-btn sm" style="height:24px;flex:1"></div>
+              <div class="wf-btn sm" style="height:24px;flex:1"></div>
+            </div>
+          </div>
+          <div>
+            <div class="wf-form-group"><div class="wf-label-line"></div><div class="wf-input" style="height:28px;width:100%"></div></div>
+            <div class="wf-form-group"><div class="wf-label-line"></div><div class="wf-input" style="height:52px;width:100%"></div></div>
+            <div class="wf-form-group"><div class="wf-label-line"></div><div class="wf-input" style="height:28px;width:100%"></div></div>
+            <div style="margin-top:8px"><div class="wf-btn md" style="width:100%;height:28px"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENT TASK LIST -->
+    <div class="wf-card">
+      <div class="wf-label">Задания ученика <span class="wf-role student">Ученик</span></div>
+      <div class="wf-body">
+        <div class="wf-topbar"><div class="wf-dot"></div><div class="wf-logo"></div><div class="wf-spacer"></div><div class="wf-avatar"></div></div>
+        <div class="wf-row" style="margin-bottom:10px">
+          <div class="wf-input" style="height:28px;flex:1"></div>
+          <div class="wf-btn sm blue"></div>
+        </div>
+        <div class="wf-card-sm"><div style="width:36px;height:36px;border-radius:4px;background:rgba(129,199,132,0.15);border:1px solid rgba(129,199,132,0.3);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px">★</div><div style="flex:1"><div class="wf-title-line" style="width:85%"></div><div class="wf-sub-line" style="width:55%"></div></div><div class="wf-badge-sm green"></div></div>
+        <div class="wf-card-sm"><div style="width:36px;height:36px;border-radius:4px;background:rgba(232,197,71,0.15);border:1px solid rgba(232,197,71,0.3);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px">●</div><div style="flex:1"><div class="wf-title-line" style="width:70%"></div><div class="wf-sub-line" style="width:60%"></div></div><div class="wf-badge-sm yellow"></div></div>
+        <div class="wf-card-sm"><div style="width:36px;height:36px;border-radius:4px;background:rgba(79,195,247,0.15);border:1px solid rgba(79,195,247,0.3);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px">◆</div><div style="flex:1"><div class="wf-title-line" style="width:80%"></div><div class="wf-sub-line" style="width:45%"></div></div><div class="wf-badge-sm" style="border-color:rgba(79,195,247,0.4);background:rgba(79,195,247,0.1)"></div></div>
+      </div>
+    </div>
+
+    <!-- SOLVE TASK -->
+    <div class="wf-card">
+      <div class="wf-label">Решение задачи <span class="wf-role student">Ученик</span></div>
+      <div class="wf-body">
+        <div class="wf-topbar"><div class="wf-dot"></div><div class="wf-logo"></div><div class="wf-spacer"></div><div class="wf-btn sm" style="height:20px;background:rgba(248,81,73,0.15);border-color:rgba(248,81,73,0.3)"></div></div>
+        <div style="display:grid;grid-template-columns:3fr 2fr;gap:10px">
+          <div>
+            <div class="wf-board" id="solve-board"></div>
+            <div class="wf-row" style="gap:4px;margin-top:6px">
+              <div class="wf-btn" style="flex:1;height:26px;background:rgba(79,195,247,0.1);border-color:rgba(79,195,247,0.3)"></div>
+              <div class="wf-btn" style="flex:1;height:26px"></div>
+            </div>
+          </div>
+          <div class="wf-sidebar">
+            <div class="wf-panel">
+              <div class="wf-panel-title"></div>
+              <div class="wf-stat-row"><div class="wf-stat"></div><div class="wf-stat"></div></div>
+            </div>
+            <div class="wf-panel">
+              <div class="wf-panel-title" style="background:var(--accent2)"></div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="height:18px;background:var(--border);border-radius:2px;width:70%"></div>
+                <div style="height:18px;background:var(--border);border-radius:2px;width:55%"></div>
+              </div>
+            </div>
+            <div class="wf-panel" style="background:rgba(232,197,71,0.05);border-color:rgba(232,197,71,0.2)">
+              <div style="height:8px;width:50%;background:var(--accent);border-radius:2px;opacity:.5;margin-bottom:6px"></div>
+              <div style="height:44px;background:var(--border);border-radius:2px;opacity:.4"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENT PROGRESS -->
+    <div class="wf-card">
+      <div class="wf-label">Прогресс ученика <span class="wf-role student">Ученик</span></div>
+      <div class="wf-body">
+        <div class="wf-topbar"><div class="wf-dot"></div><div class="wf-logo"></div><div class="wf-spacer"></div><div class="wf-avatar"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+          <div class="wf-panel"><div class="wf-panel-title" style="background:var(--accent3)"></div><div style="height:32px;background:var(--border);border-radius:2px"></div></div>
+          <div class="wf-panel"><div class="wf-panel-title" style="background:var(--accent2)"></div><div style="height:32px;background:var(--border);border-radius:2px"></div></div>
+        </div>
+        <div class="wf-panel" style="margin-bottom:8px">
+          <div class="wf-panel-title"></div>
+          <div style="height:60px;background:linear-gradient(to top, rgba(79,195,247,0.15), transparent);border-radius:2px;position:relative;overflow:hidden">
+            <svg viewBox="0 0 100 40" style="width:100%;height:100%;position:absolute;inset:0" preserveAspectRatio="none">
+              <polyline points="0,35 15,28 30,30 45,20 60,22 75,12 100,8" fill="none" stroke="rgba(79,195,247,0.6)" stroke-width="1.5"/>
+            </svg>
+          </div>
+        </div>
+        <div class="wf-card-sm"><div style="flex:1"><div class="wf-title-line" style="width:80%"></div><div class="wf-sub-line" style="width:50%"></div></div><div class="wf-badge-sm green"></div></div>
+        <div class="wf-card-sm"><div style="flex:1"><div class="wf-title-line" style="width:65%"></div><div class="wf-sub-line" style="width:40%"></div></div><div class="wf-badge-sm red"></div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     05 · ЧЕКЛИСТ
+══════════════════════════════════════════ -->
+<section id="checklist">
+  <div class="sec-title"><span class="num">05</span> Чеклист этапа 0</div>
+
+  <div class="progress-bar-wrap">
+    <span class="progress-label">Прогресс этапа 0</span>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <span class="progress-pct" id="progress-pct">0%</span>
+  </div>
+
+  <div class="checklist">
+    <div class="check-group">
+      <div class="check-group-title"><span class="icon">🔧</span> Окружение</div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать репозиторий на GitHub<div class="check-sub">main + dev ветки, .gitignore для Node/React</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Инициализировать Vite + React + TypeScript<div class="check-sub">npm create vite@latest checkers-app -- --template react-ts</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить Tailwind CSS v4 + shadcn/ui</div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить ESLint + Prettier + Husky</div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить Vitest для unit-тестов</div></div>
+    </div>
+
+    <div class="check-group">
+      <div class="check-group-title"><span class="icon">🔥</span> Firebase</div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать проект в Firebase Console<div class="check-sub">Подключить Authentication + Firestore + Hosting + Functions</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Установить Firebase SDK и CLI<div class="check-sub">npm install firebase && npm install -g firebase-tools</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать .env с ключами Firebase<div class="check-sub">VITE_FIREBASE_API_KEY, PROJECT_ID и др.</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить Firestore Security Rules (драфт)</div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить Firebase Emulators для разработки<div class="check-sub">Auth + Firestore + Functions локально</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать коллекции в Firestore (схема из этапа 02)</div></div>
+    </div>
+
+    <div class="check-group">
+      <div class="check-group-title"><span class="icon">📱</span> PWA</div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Установить vite-plugin-pwa<div class="check-sub">npm install -D vite-plugin-pwa</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать манифест (иконки, название, цвета)<div class="check-sub">Иконки 192x192 и 512x512</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить стратегию кэширования для офлайн<div class="check-sub">NetworkFirst для Firestore, CacheFirst для assets</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Проверить Install Prompt на мобильном устройстве</div></div>
+    </div>
+
+    <div class="check-group">
+      <div class="check-group-title"><span class="icon">🏗️</span> Архитектура</div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать структуру папок из схемы (этап 03)</div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить React Router v6 с защищёнными маршрутами<div class="check-sub">ProtectedRoute с проверкой роли trainer/student</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать базовый authStore (Zustand)<div class="check-sub">currentUser, role, loading, login(), logout()</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Создать AppShell с навигацией под роль</div></div>
+    </div>
+
+    <div class="check-group">
+      <div class="check-group-title"><span class="icon">📋</span> Документация</div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Написать README с инструкцией запуска</div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Зафиксировать ADR (Architecture Decision Records)<div class="check-sub">Почему Firebase, почему Zustand и т.д.</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Описать FEN-формат для русских шашек<div class="check-sub">Договориться о нотации до начала движка</div></div></div>
+    </div>
+
+    <div class="check-group">
+      <div class="check-group-title"><span class="icon">🚀</span> Деплой</div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Настроить firebase deploy в CI/CD (GitHub Actions)<div class="check-sub">Auto-deploy на push в main</div></div></div>
+      <div class="check-item" onclick="toggle(this)"><div class="check-box"></div><div class="check-text">Сделать первый деплой пустого приложения<div class="check-sub">Убедиться что пайплайн работает</div></div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+  function show(id, btn) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function toggle(el) {
+    el.classList.toggle('done');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const all = document.querySelectorAll('.check-item');
+    const done = document.querySelectorAll('.check-item.done');
+    const pct = Math.round(done.length / all.length * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-pct').textContent = pct + '%';
+  }
+
+  // Build checkerboard patterns
+  function buildBoard(id, pattern) {
+    const board = document.getElementById(id);
+    if (!board) return;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const cell = document.createElement('div');
+        const dark = (r + c) % 2 === 1;
+        const key = r * 8 + c;
+        if (dark) {
+          cell.className = 'wf-cell checker ' + (pattern[key] || '');
+        } else {
+          cell.className = 'wf-cell light';
+        }
+        board.appendChild(cell);
+      }
+    }
+  }
+
+  // sparse piece placement for visual appeal
+  const editorPat = {};
+  [3,5,7,10,12,16,18,41,43,45,50,52,56,58,60].forEach((i,idx) => {
+    editorPat[i] = idx < 8 ? 'b' : (idx < 10 ? '' : 'w');
+  });
+  const solvePat = {};
+  [5,9,11,13,17,19,42,44,48,52,54].forEach((i,idx) => {
+    solvePat[i] = idx < 5 ? 'b' : 'w';
+  });
+
+  buildBoard('editor-board', editorPat);
+  buildBoard('solve-board', solvePat);
+</script>
+
+</body>
+</html>
